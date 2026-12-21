@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'models/khata_models.dart';
 import 'screens/home_shell.dart';
 import 'screens/pin_lock_screen.dart';
 import 'services/khata_store.dart';
