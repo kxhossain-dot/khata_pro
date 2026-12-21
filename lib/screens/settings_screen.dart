@@ -114,6 +114,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _confirmClearAllAppData(
+    BuildContext context,
+    KhataStore store,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(store.t('clearAppDataTitle')),
+        content: Text(store.t('clearAppDataWarning')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(store.t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.expenseRed,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(store.t('clearAppDataAction')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await store.clearAllAppData();
+      _toast(store.t('clearAppDataSuccess'));
+    } catch (error) {
+      final failureMessage = store.t('clearAppDataFailure');
+      _toast('$failureMessage: $error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = KhataScope.of(context);
@@ -461,6 +496,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 leading: const Icon(Icons.restore_rounded),
                 title: Text(store.t('jsonImport')),
                 onTap: () => _showImportJsonDialog(context, store),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_forever_rounded,
+                    color: AppTheme.expenseRed),
+                title: Text(
+                  store.t('clearAppData'),
+                  style: const TextStyle(color: AppTheme.expenseRed),
+                ),
+                onTap: () => _confirmClearAllAppData(context, store),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,

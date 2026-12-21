@@ -696,6 +696,21 @@ class KhataStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> clearAllAppData() async {
+    transactions = [];
+    recipients = [];
+    bakiList = [];
+    budgets = [];
+    savingsGoals = [];
+    recurringBills = [];
+    snapshots = [];
+    khatas = ['Personal', 'Business', 'Home', 'Event'];
+    settings = settings.copyWith(activeKhata: 'Personal');
+    syncState = googleAccount == null ? 'local' : 'pending';
+    await _persist();
+    notifyListeners();
+  }
+
   /// Safe Shunting-Yard expression evaluator (supports +, -, ×, ÷, decimals).
   static double evaluateExpression(String expr) {
     final normalized =
