@@ -1,0 +1,112 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Analyze, Test & Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files (if missing)
+        run: |
+          if [ ! -d "android" ]; then
+            echo "Generating android/ platform project for com.khata.khata_pro..."
+            flutter create --platforms=android --org com.khata --project-name khata_pro .
+          fi
+
+      - name: Configure AndroidManifest permissions &amp; app label
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              text = manifest.read_text(encoding="utf-8")
+              # Ensure required permissions exist
+              perms = [
+                  'android.permission.INTERNET',
+                  'android.permission.USE_BIOMETRIC',
+                  'android.permission.USE_FINGERPRINT',
+              ]
+              for p in perms:
+                  tag = f'    <uses-permission android:name="{p}"/>'
+                  if p not in text:
+                      text = text.replace("<application", f"{tag}\n    <application", 1)
+              # Update launcher label
+              text = re.sub(
+                  r'android:label="[^"]*"',
+                  'android:label="Khata Pro"',
+                  text,
+                  count=1
+              )
+              manifest.write_text(text, encoding="utf-8")
+
+          # local_auth requires FlutterFragmentActivity instead of FlutterActivity
+          for kt in pathlib.Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
+              s = kt.read_text(encoding="utf-8")
+              s = s.replace("FlutterActivity", "FlutterFragmentActivity")
+              kt.write_text(s, encoding="utf-8")
+          for java in pathlib.Path("android/app/src/main/java").rglob("MainActivity.java"):
+              s = java.read_text(encoding="utf-8")
+              s = s.replace("FlutterActivity", "FlutterFragmentActivity")
+              java.write_text(s, encoding="utf-8")
+
+          # Ensure Android minSdk >= 24 (required by shared_preferences &amp; local_auth 3.x)
+          for gradle in [
+              pathlib.Path("android/app/build.gradle.kts"),
+              pathlib.Path("android/app/build.gradle"),
+          ]:
+              if gradle.exists():
+                  g = gradle.read_text(encoding="utf-8")
+                  g = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 24', g)
+                  g = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 24', g)
+                  gradle.write_text(g, encoding="utf-8")
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run unit &amp; widget tests
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: khata_pro-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release (tags v* only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
