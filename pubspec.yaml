@@ -1,0 +1,29 @@
+name: khata_pro
+description: "Khata Pro — All-in-one Cash & Expense (খাতা) mobile app with People Payouts (Not Baki), Baki/Udhar, Multi-Khata, PIN Lock, PDF Reports, and Google Cloud Backup."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.3
+  google_sign_in: ^7.2.0
+  local_auth: ^3.0.1
+  http: ^1.7.0
+  crypto: ^3.0.8
+  intl: ^0.20.3
+  path_provider: ^2.1.5
+  share_plus: ^13.3.0
+  pdf: ^3.13.1
+  printing: ^5.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
